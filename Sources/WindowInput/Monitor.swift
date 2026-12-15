@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import ServiceManagement
 
 @MainActor
 final class Monitor: NSObject {
@@ -10,6 +11,8 @@ final class Monitor: NSObject {
     private var timer: Timer?
     private var queued = false
     private var verification: Task<Void, Never>?
+    private var blocked: FocusBlock?
+    var stateChanged: (() -> Void)?
     var permissionChanged: () -> Void = {}
     private(set) var trusted = AXIsProcessTrusted()
     private(set) var failed = false
@@ -76,7 +79,7 @@ final class Monitor: NSObject {
         // Reconcile a missed notification only on a stable window, never after a failed selection.
         if let previous, previous == memory.focused, memory.pending == nil, !failed,
             let current = InputSource.current, available.ids.contains(current),
-            memory.remembered[previous] != current
+            memory.remembered[previous]?.source != current
         {
             memory.sourceChanged(current)
         }
@@ -108,11 +111,14 @@ final class Monitor: NSObject {
         if memory.pending == nil { failed = false }
     }
 
-    private func activeWindow() -> WindowKey? {
-        guard trusted, !Preferences.paused,
-            let app = NSWorkspace.shared.frontmostApplication, app.activationPolicy == .regular,
-            let id = app.bundleIdentifier, !Preferences.excluded.contains(id)
-        else { return nil }
+    private func activeWindow() -> Result<WindowKey, FocusBlock> {
+        guard trusted else { return .failure(.permission) }
+        guard !Preferences.paused else { return .failure(.paused) }
+        guard let app = NSWorkspace.shared.frontmostApplication else { return .failure(.noApp) }
+        guard app.activationPolicy == .regular, let id = app.bundleIdentifier else {
+            return .failure(.nonstandardApp)
+        }
+        guard !Preferences.excluded.contains(id) else { return .failure(.excluded) }
         let pid = app.processIdentifier
         if observers[pid] == nil {
             let observer = WindowObserver(pid: pid)
@@ -120,10 +126,10 @@ final class Monitor: NSObject {
             observer.destroyed = { [weak self] window in self?.memory.forget(window) }
             observers[pid] = observer
         }
-        guard let key = observers[pid]?.focusedWindow(),
+        guard let result = observers[pid]?.focusedWindow(),
             NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
-        else { return nil }
-        return key
+        else { return .failure(.changing) }
+        return result
     }
 
     func refresh() {
@@ -137,7 +143,16 @@ final class Monitor: NSObject {
             }
             permissionChanged()
         }
-        let key = activeWindow()
+        defer { stateChanged?() }
+        let key: WindowKey?
+        switch activeWindow() {
+        case .failure(let reason):
+            blocked = reason
+            key = nil
+        case .success(let window):
+            blocked = nil
+            key = window
+        }
         guard key != memory.focused else { return }
         verification?.cancel()
         failed = false
@@ -168,8 +183,31 @@ final class Monitor: NSObject {
             if let retry = self.memory.verify(ticket, current: current) {
                 self.apply(retry)
             } else {
-                self.failed = self.memory.focused.flatMap { self.memory.remembered[$0] } != current
+                self.failed = self.memory.focused.flatMap { self.memory.remembered[$0]?.source } != current
             }
         }
+    }
+}
+
+extension Monitor {
+    func inspect() -> Inspection {
+        let processes = observers.mapValues {
+            Inspection.Process.read($0.pid, notifications: $0.notifications)
+        }
+        let windows = memory.remembered.map { key, record in
+            Inspection.Window(
+                process: processes[key.pid] ?? .read(key.pid, notifications: []), record: record)
+        }.sorted { $0.id < $1.id }
+        let front = NSWorkspace.shared.frontmostApplication.map {
+            processes[$0.processIdentifier] ?? .read($0.processIdentifier, notifications: [])
+        }
+        return Inspection(
+            front: front, focused: memory.focused.flatMap { memory.remembered[$0]?.id },
+            blocked: blocked, windows: windows, processes: processes.values.sorted { $0.id < $1.id },
+            current: InputSource.current, preferred: Preferences.preferred,
+            sources: sources.map { .init(id: $0.id, name: $0.name) },
+            excluded: Preferences.excluded.sorted(), pending: memory.pending,
+            failed: failed, trusted: trusted, paused: Preferences.paused, hidden: Preferences.hidden,
+            login: SMAppService.mainApp.status)
     }
 }

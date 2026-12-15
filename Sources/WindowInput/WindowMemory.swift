@@ -14,6 +14,13 @@ struct AvailableSources {
     }
 }
 
+struct WindowRecord: Equatable, Identifiable {
+    enum Origin { case newWindow, changed, fallback }
+    let id: Int
+    let source: SourceID
+    let origin: Origin
+}
+
 /// Only a live ticket may cause a delayed write. Never attribute an input notification
 /// to the window that just lost focus: the notification carries no window identity.
 struct WindowMemory<Window: Hashable> {
@@ -28,9 +35,10 @@ struct WindowMemory<Window: Hashable> {
     }
 
     private(set) var focused: Window?
-    private(set) var remembered: [Window: SourceID] = [:]
+    private(set) var remembered: [Window: WindowRecord] = [:]
     private(set) var pending: Restore?
     private var generation = 0
+    private var nextNumber = 1
 
     mutating func focus(_ window: Window?, current: SourceID?, sources: AvailableSources) -> Restore? {
         guard window != focused else { return nil }
@@ -39,8 +47,17 @@ struct WindowMemory<Window: Hashable> {
         focused = window
         pending = nil
         guard let window, let fallback = sources.fallback else { return nil }
-        let target = remembered[window].flatMap { sources.ids.contains($0) ? $0 : nil } ?? fallback
-        remembered[window] = target
+        let record: WindowRecord
+        if let previous = remembered[window] {
+            record =
+                sources.ids.contains(previous.source)
+                ? previous : WindowRecord(id: previous.id, source: fallback, origin: .fallback)
+        } else {
+            record = WindowRecord(id: nextNumber, source: fallback, origin: .newWindow)
+            nextNumber += 1
+        }
+        remembered[window] = record
+        let target = record.source
         // No request to acknowledge and no earlier write to guard against.
         guard current != target || superseded != nil else { return nil }
         let ticket = Restore(
@@ -61,7 +78,8 @@ struct WindowMemory<Window: Hashable> {
             if source == pending.initial || source == pending.superseded { return }
         }
         pending = nil
-        remembered[focused] = source
+        guard let record = remembered[focused], record.source != source else { return }
+        remembered[focused] = WindowRecord(id: record.id, source: source, origin: .changed)
     }
 
     mutating func verify(_ ticket: Restore, current: SourceID?) -> Restore? {

@@ -30,6 +30,10 @@ struct WindowKey: Hashable {
     }
 }
 
+enum FocusBlock: Error {
+    case permission, paused, noApp, nonstandardApp, excluded, noWindow, panel, secure, changing
+}
+
 /// AX observers are per process. Bind their sources exclusively to the main run loop.
 /// The monitor owns its observers and removes the sources before dropping a process.
 @MainActor
@@ -37,6 +41,7 @@ final class WindowObserver {
     let pid: pid_t
     private let app: AXUIElement
     private var observer: AXObserver?
+    private(set) var notifications: [String] = []
     var changed: () -> Void = {}
     var destroyed: (WindowKey) -> Void = { _ in }
 
@@ -59,18 +64,18 @@ final class WindowObserver {
             kAXFocusedWindowChangedNotification, kAXFocusedUIElementChangedNotification,
             kAXWindowCreatedNotification,
         ] {
-            listen(app, name)
+            if listen(app, name) { notifications.append(name) }
         }
     }
 
-    private func listen(_ element: AXUIElement, _ name: String) {
-        guard let observer else { return }
-        AXObserverAddNotification(
-            observer, element, name as CFString, Unmanaged.passUnretained(self).toOpaque())
+    private func listen(_ element: AXUIElement, _ name: String) -> Bool {
+        guard let observer else { return false }
+        return AXObserverAddNotification(
+            observer, element, name as CFString, Unmanaged.passUnretained(self).toOpaque()) == .success
     }
 
     func observeDestruction(of window: WindowKey) {
-        listen(window.element, kAXUIElementDestroyedNotification)
+        _ = listen(window.element, kAXUIElementDestroyedNotification)
     }
 
     func stop() {
@@ -79,15 +84,17 @@ final class WindowObserver {
         self.observer = nil
     }
 
-    func focusedWindow() -> WindowKey? {
-        guard let window = app.element(kAXFocusedWindowAttribute),
-            window.value(kAXSubroleAttribute) as? String == kAXStandardWindowSubrole
-        else { return nil }
+    func focusedWindow() -> Result<WindowKey, FocusBlock> {
+        guard let window = app.element(kAXFocusedWindowAttribute) else { return .failure(.noWindow) }
+        guard window.value(kAXSubroleAttribute) as? String == kAXStandardWindowSubrole
+        else { return .failure(.panel) }
         if let field = app.element(kAXFocusedUIElementAttribute) {
             let subrole = field.value(kAXSubroleAttribute) as? String
-            if subrole == kAXSecureTextFieldSubrole { return nil }
-            if let owner = field.element(kAXWindowAttribute), !CFEqual(owner, window) { return nil }
+            if subrole == kAXSecureTextFieldSubrole { return .failure(.secure) }
+            if let owner = field.element(kAXWindowAttribute), !CFEqual(owner, window) {
+                return .failure(.changing)
+            }
         }
-        return WindowKey(pid: pid, element: window)
+        return .success(WindowKey(pid: pid, element: window))
     }
 }
