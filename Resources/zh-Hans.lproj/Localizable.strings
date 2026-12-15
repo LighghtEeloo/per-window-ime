@@ -75,3 +75,5 @@
 "inspect.codes" = "系统返回码（0 表示成功）";
 "inspect.beforeAttempt" = "当前请求前的输入源";
 "inspect.since" = "聚焦后输入法已改变，窗口记忆已更新。";
+"inspect.expanded" = "已展开";
+"inspect.collapsed" = "已收起";

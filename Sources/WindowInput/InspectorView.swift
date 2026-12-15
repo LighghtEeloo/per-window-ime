@@ -21,20 +21,20 @@ struct InspectorView: View {
                                 Spacer()
                                 Text(rule(plan.rule)).foregroundStyle(.secondary)
                             }
-                        }.padding(.vertical, 12)
+                        }
                         Divider()
                     }
                     DisclosureGroup(isExpanded: $showWindows) {
                         windows
                     } label: {
                         heading("inspect.windows", data.windows.count)
-                    }.padding(.vertical, 12)
+                    }
                     Divider()
                     DisclosureGroup {
                         inventory
                     } label: {
                         heading("inspect.sources", data.sources.count)
-                    }.padding(.vertical, 12)
+                    }
                     Divider()
                     DisclosureGroup {
                         if data.excluded.isEmpty { note("inspect.noneExcluded") }
@@ -47,14 +47,16 @@ struct InspectorView: View {
                         }
                     } label: {
                         heading("exclude", data.excluded.count)
-                    }.padding(.vertical, 12)
+                    }
                     Divider()
                     DisclosureGroup {
                         runtime
                     } label: {
                         heading("inspect.runtime")
-                    }.padding(.vertical, 12)
-                }.padding(.horizontal, 20)
+                    }
+                }
+                .disclosureGroupStyle(InspectorDisclosureStyle())
+                .padding(.horizontal, 12)
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
@@ -138,7 +140,7 @@ struct InspectorView: View {
                         Spacer(minLength: 6)
                         Text(verbatim: data.name(window.record.source)).multilineTextAlignment(.trailing)
                     }.fontWeight(current ? .semibold : .regular)
-                }.padding(.leading, 15).padding(.top, 8)
+                }
             }
             note("inspect.privacy")
         }
@@ -194,11 +196,11 @@ struct InspectorView: View {
                             Spacer()
                             Text(verbatim: "PID \(process.id)").foregroundStyle(.secondary)
                         }
-                    }.padding(.top, 8)
+                    }
                 }
             } label: {
                 heading("inspect.observed", data.processes.count)
-            }.padding(.top, 10)
+            }
             note("inspect.storage")
         }
     }

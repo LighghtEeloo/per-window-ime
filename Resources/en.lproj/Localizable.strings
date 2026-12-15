@@ -75,3 +75,5 @@
 "inspect.codes" = "System codes (0 = success)";
 "inspect.beforeAttempt" = "Before pending request";
 "inspect.since" = "The source changed after focus. Window memory has been updated.";
+"inspect.expanded" = "Expanded";
+"inspect.collapsed" = "Collapsed";
