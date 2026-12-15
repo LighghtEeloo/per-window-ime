@@ -10,3 +10,4 @@ Follow [AGENTS.md](AGENTS.md). Write documentation in Chinese and code identifie
   Do not read text content or log window identities.
 - Run `make check` before committing.
   Build products belong in the system temporary directory.
+- Keep local task records and previews in `archive/tasks/<year>/`, outside version control.
