@@ -43,7 +43,6 @@ final class WindowObserver {
     init(pid: pid_t) {
         self.pid = pid
         app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.1)
         let callback: AXObserverCallback = { _, element, notification, context in
             guard let context else { return }
             let owner = Unmanaged<WindowObserver>.fromOpaque(context).takeUnretainedValue()

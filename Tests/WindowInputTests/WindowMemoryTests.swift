@@ -90,3 +90,33 @@ private let sources = AvailableSources(ids: [.abc, pinyin, .us], preferred: nil)
     #expect(state.verify(second, current: pinyin) == nil)
     #expect(state.remembered[2] == pinyin)
 }
+
+@Test func noOpFocusDoesNotSuppressManualChanges() {
+    var state = WindowMemory<Int>()
+    #expect(state.focus(1, current: .us, sources: sources) == nil)
+    #expect(state.remembered[1] == .us)
+    let changed = AvailableSources(ids: sources.ids, preferred: pinyin)
+    #expect(state.focus(2, current: pinyin, sources: changed) == nil)
+    state.sourceChanged(.us)
+    #expect(state.remembered[2] == .us)
+    #expect(state.pending == nil)
+}
+
+@Test func switchingToUnmanagedContextCancelsRestore() throws {
+    var state = WindowMemory<Int>()
+    let ticket = state.focus(1, current: pinyin, sources: sources)
+    let pending = try #require(ticket)
+    _ = state.focus(nil, current: pinyin, sources: sources)
+    state.sourceChanged(.abc)
+    #expect(state.verify(pending, current: pinyin) == nil)
+    #expect(state.remembered[1] == .us)
+}
+
+@Test func noReadbackDoesNotRetryBlindly() throws {
+    var state = WindowMemory<Int>()
+    let ticket = state.focus(1, current: pinyin, sources: sources)
+    let pending = try #require(ticket)
+    #expect(state.verify(pending, current: nil) == nil)
+    #expect(state.pending == nil)
+    #expect(state.remembered == [1: .us])
+}

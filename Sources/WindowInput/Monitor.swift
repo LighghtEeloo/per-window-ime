@@ -19,6 +19,8 @@ final class Monitor: NSObject {
     }
 
     func start() {
+        // Bound AX calls on windows and fields too, not just the application element.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.1)
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [
             NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification,
@@ -32,10 +34,12 @@ final class Monitor: NSObject {
         let center = DistributedNotificationCenter.default()
         center.addObserver(
             self, selector: #selector(inputChanged),
-            name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
+            name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil,
+            suspensionBehavior: .deliverImmediately)
         center.addObserver(
             self, selector: #selector(sourcesChanged),
-            name: Notification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String), object: nil)
+            name: Notification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String), object: nil,
+            suspensionBehavior: .deliverImmediately)
         let timer = Timer(
             timeInterval: 1.5, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
         timer.tolerance = 0.25
@@ -66,7 +70,17 @@ final class Monitor: NSObject {
     }
 
     @objc private func workspaceChanged(_ note: Notification) { schedule() }
-    @objc private func tick(_ timer: Timer) { refresh() }
+    @objc private func tick(_ timer: Timer) {
+        let previous = memory.focused
+        refresh()
+        // Reconcile a missed notification only on a stable window, never after a failed selection.
+        if let previous, previous == memory.focused, memory.pending == nil, !failed,
+            let current = InputSource.current, available.ids.contains(current),
+            memory.remembered[previous] != current
+        {
+            memory.sourceChanged(current)
+        }
+    }
 
     private func schedule() {
         guard !queued else { return }
@@ -138,6 +152,12 @@ final class Monitor: NSObject {
     private func apply(_ ticket: Memory.Restore) {
         if ticket.needsSelection {
             failed = sources.first { $0.id == ticket.target }?.select() != true
+            // A synchronous readback lets the user immediately switch back to the old source,
+            // even if TIS coalesces the two notifications.
+            if !failed, InputSource.current == ticket.target {
+                memory.sourceChanged(ticket.target)
+                return
+            }
         }
         verification = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(110)) } catch { return }

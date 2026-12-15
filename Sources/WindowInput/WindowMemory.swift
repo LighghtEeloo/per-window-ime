@@ -34,13 +34,15 @@ struct WindowMemory<Window: Hashable> {
 
     mutating func focus(_ window: Window?, current: SourceID?, sources: AvailableSources) -> Restore? {
         guard window != focused else { return nil }
-        let superseded = pending?.target
+        let superseded = pending.flatMap { $0.needsSelection ? $0.target : $0.superseded }
         generation += 1
         focused = window
         pending = nil
         guard let window, let fallback = sources.fallback else { return nil }
         let target = remembered[window].flatMap { sources.ids.contains($0) ? $0 : nil } ?? fallback
         remembered[window] = target
+        // No request to acknowledge and no earlier write to guard against.
+        guard current != target || superseded != nil else { return nil }
         let ticket = Restore(
             generation: generation, target: target, initial: current,
             superseded: superseded, retry: false)
