@@ -1,0 +1,92 @@
+import Testing
+
+@testable import WindowInput
+
+private let pinyin = SourceID(rawValue: "pinyin")
+private let sources = AvailableSources(ids: [.abc, pinyin, .us], preferred: nil)
+
+@Test func defaultOrder() {
+    #expect(sources.fallback == .us)
+    #expect(AvailableSources(ids: [.abc, .us], preferred: .abc).fallback == .abc)
+    #expect(AvailableSources(ids: [.abc], preferred: pinyin).fallback == .abc)
+    #expect(AvailableSources(ids: [pinyin], preferred: nil).fallback == pinyin)
+    #expect(AvailableSources(ids: [], preferred: .us).fallback == nil)
+}
+
+@Test func independentWindowsAndNewDefault() {
+    var state = WindowMemory<Int>()
+    #expect(state.focus(1, current: pinyin, sources: sources)?.target == .us)
+    state.sourceChanged(.us)
+    state.sourceChanged(pinyin)
+    #expect(state.focus(1, current: pinyin, sources: sources) == nil)
+    #expect(state.focus(2, current: pinyin, sources: sources)?.target == .us)
+    let changed = AvailableSources(ids: sources.ids, preferred: .abc)
+    #expect(state.focus(1, current: .us, sources: changed)?.target == pinyin)
+    #expect(state.focus(2, current: pinyin, sources: changed)?.target == .us)
+    #expect(state.focus(3, current: .us, sources: changed)?.target == .abc)
+    state.forget(1)
+    #expect(state.focus(1, current: .abc, sources: changed)?.target == .abc)
+}
+
+@Test func unavailableAndRemovedSources() {
+    var state = WindowMemory<Int>()
+    #expect(state.focus(1, current: nil, sources: .init(ids: [], preferred: nil)) == nil)
+    #expect(state.remembered.isEmpty)
+    _ = state.focus(2, current: .us, sources: sources)
+    state.sourceChanged(pinyin)
+    _ = state.focus(nil, current: pinyin, sources: sources)
+    state.sourceChanged(.abc)
+    #expect(state.remembered[2] == pinyin)
+    let reduced = AvailableSources(ids: [.abc], preferred: pinyin)
+    #expect(state.focus(2, current: .us, sources: reduced)?.target == .abc)
+}
+
+@Test func rapidReturnSuppressesLateWrites() throws {
+    var state = WindowMemory<Int>()
+    _ = state.focus(1, current: .us, sources: sources)
+    state.sourceChanged(pinyin)
+    let oldTicket = state.focus(2, current: pinyin, sources: sources)
+    let old = try #require(oldTicket)
+    let backTicket = state.focus(1, current: pinyin, sources: sources)
+    let back = try #require(backTicket)
+    #expect(!back.needsSelection)
+    state.sourceChanged(.us)
+    #expect(state.remembered[1] == pinyin)
+    #expect(state.verify(old, current: .us) == nil)
+    #expect(state.verify(back, current: .us)?.target == pinyin)
+    state.sourceChanged(pinyin)
+    #expect(state.pending == nil)
+}
+
+@Test func boundedRetryAndDestruction() throws {
+    var state = WindowMemory<Int>()
+    let firstTicket = state.focus(1, current: pinyin, sources: sources)
+    let first = try #require(firstTicket)
+    let retryTicket = state.verify(first, current: pinyin)
+    let retry = try #require(retryTicket)
+    #expect(retry.needsSelection)
+    #expect(state.verify(retry, current: pinyin) == nil)
+    #expect(state.pending == nil)
+    #expect(state.remembered[1] == .us)
+    let nextTicket = state.focus(2, current: pinyin, sources: sources)
+    let next = try #require(nextTicket)
+    state.forget(2)
+    state.sourceChanged(.abc)
+    #expect(state.verify(next, current: pinyin) == nil)
+    #expect(state.remembered == [1: .us])
+}
+
+@Test func manualChangeWins() throws {
+    var state = WindowMemory<Int>()
+    let firstTicket = state.focus(1, current: pinyin, sources: sources)
+    let first = try #require(firstTicket)
+    state.sourceChanged(.abc)
+    #expect(state.verify(first, current: .abc) == nil)
+    #expect(state.remembered[1] == .abc)
+    let secondTicket = state.focus(2, current: pinyin, sources: sources)
+    let second = try #require(secondTicket)
+    state.sourceChanged(.us)
+    state.sourceChanged(pinyin)
+    #expect(state.verify(second, current: pinyin) == nil)
+    #expect(state.remembered[2] == pinyin)
+}
