@@ -29,6 +29,11 @@ struct Inspection: Equatable {
         let name: String
     }
 
+    struct Exclusion: Equatable, Identifiable {
+        let id: String
+        let name: String?
+    }
+
     enum State: Equatable {
         case skipped(FocusBlock)
         case noSource, verifying, retrying, failed, mismatch, matched
@@ -42,7 +47,9 @@ struct Inspection: Equatable {
     let current: SourceID?
     let preferred: SourceID?
     let sources: [Source]
-    let excluded: [String]
+    let excluded: [Exclusion]
+    let plan: FocusPlan?
+    let results: [OSStatus]
     let pending: WindowMemory<WindowKey>.Restore?
     let failed: Bool
     let trusted: Bool

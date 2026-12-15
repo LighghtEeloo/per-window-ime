@@ -12,6 +12,7 @@ final class Monitor: NSObject {
     private var queued = false
     private var verification: Task<Void, Never>?
     private var blocked: FocusBlock?
+    private var selectionResults: [OSStatus] = []
     var stateChanged: (() -> Void)?
     var permissionChanged: () -> Void = {}
     private(set) var trusted = AXIsProcessTrusted()
@@ -155,6 +156,7 @@ final class Monitor: NSObject {
         }
         guard key != memory.focused else { return }
         verification?.cancel()
+        selectionResults.removeAll()
         failed = false
         if let key, memory.remembered[key] == nil {
             observers[key.pid]?.observeDestruction(of: key)
@@ -166,7 +168,9 @@ final class Monitor: NSObject {
 
     private func apply(_ ticket: Memory.Restore) {
         if ticket.needsSelection {
-            failed = sources.first { $0.id == ticket.target }?.select() != true
+            let status = sources.first { $0.id == ticket.target }?.select()
+            if let status { selectionResults.append(status) }
+            failed = status != noErr
             // A synchronous readback lets the user immediately switch back to the old source,
             // even if TIS coalesces the two notifications.
             if !failed, InputSource.current == ticket.target {
@@ -201,12 +205,17 @@ extension Monitor {
         let front = NSWorkspace.shared.frontmostApplication.map {
             processes[$0.processIdentifier] ?? .read($0.processIdentifier, notifications: [])
         }
+        let excluded = Preferences.excluded.sorted().map { id in
+            let name = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName
+            return Inspection.Exclusion(id: id, name: name)
+        }
         return Inspection(
             front: front, focused: memory.focused.flatMap { memory.remembered[$0]?.id },
             blocked: blocked, windows: windows, processes: processes.values.sorted { $0.id < $1.id },
             current: InputSource.current, preferred: Preferences.preferred,
             sources: sources.map { .init(id: $0.id, name: $0.name) },
-            excluded: Preferences.excluded.sorted(), pending: memory.pending,
+            excluded: excluded, plan: memory.plan,
+            results: memory.plan == nil ? [] : selectionResults, pending: memory.pending,
             failed: failed, trusted: trusted, paused: Preferences.paused, hidden: Preferences.hidden,
             login: SMAppService.mainApp.status)
     }

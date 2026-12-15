@@ -21,6 +21,16 @@ struct WindowRecord: Equatable, Identifiable {
     let origin: Origin
 }
 
+/// Keep only the decision for this focus, including when no selection was needed.
+struct FocusPlan: Equatable {
+    enum Rule { case newWindow, remembered, fallback }
+    let generation: Int
+    let rule: Rule
+    let initial: SourceID?
+    let target: SourceID
+    let superseded: SourceID?
+}
+
 /// Only a live ticket may cause a delayed write. Never attribute an input notification
 /// to the window that just lost focus: the notification carries no window identity.
 struct WindowMemory<Window: Hashable> {
@@ -36,6 +46,7 @@ struct WindowMemory<Window: Hashable> {
 
     private(set) var focused: Window?
     private(set) var remembered: [Window: WindowRecord] = [:]
+    private(set) var plan: FocusPlan?
     private(set) var pending: Restore?
     private var generation = 0
     private var nextNumber = 1
@@ -45,19 +56,25 @@ struct WindowMemory<Window: Hashable> {
         let superseded = pending.flatMap { $0.needsSelection ? $0.target : $0.superseded }
         generation += 1
         focused = window
+        plan = nil
         pending = nil
         guard let window, let fallback = sources.fallback else { return nil }
-        let record: WindowRecord
+        let rule: FocusPlan.Rule
         if let previous = remembered[window] {
-            record =
-                sources.ids.contains(previous.source)
-                ? previous : WindowRecord(id: previous.id, source: fallback, origin: .fallback)
+            if sources.ids.contains(previous.source) {
+                rule = .remembered
+            } else {
+                rule = .fallback
+                remembered[window] = WindowRecord(id: previous.id, source: fallback, origin: .fallback)
+            }
         } else {
-            record = WindowRecord(id: nextNumber, source: fallback, origin: .newWindow)
+            rule = .newWindow
+            remembered[window] = WindowRecord(id: nextNumber, source: fallback, origin: .newWindow)
             nextNumber += 1
         }
-        remembered[window] = record
-        let target = record.source
+        guard let target = remembered[window]?.source else { return nil }
+        plan = FocusPlan(
+            generation: generation, rule: rule, initial: current, target: target, superseded: superseded)
         // No request to acknowledge and no earlier write to guard against.
         guard current != target || superseded != nil else { return nil }
         let ticket = Restore(
@@ -102,6 +119,7 @@ struct WindowMemory<Window: Hashable> {
         remembered.removeValue(forKey: window)
         if focused == window {
             focused = nil
+            plan = nil
             pending = nil
         }
     }

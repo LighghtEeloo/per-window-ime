@@ -34,7 +34,7 @@ struct InputSource {
         }
     }
 
-    func select() -> Bool {
-        TISSelectInputSource(source) == noErr
+    func select() -> OSStatus {
+        TISSelectInputSource(source)
     }
 }

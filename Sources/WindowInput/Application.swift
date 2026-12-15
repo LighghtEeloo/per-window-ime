@@ -6,6 +6,7 @@ import ServiceManagement
 @MainActor
 final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let monitor = Monitor()
+    private lazy var inspector = InspectorPanel(monitor: monitor)
     private let menu = NSMenu()
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
@@ -87,6 +88,8 @@ final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        menu.addItem(item(NSLocalizedString("inspect.open", comment: ""), #selector(showInspector)))
+        menu.addItem(.separator())
         if !monitor.trusted {
             menu.addItem(item(NSLocalizedString("access.open", comment: ""), #selector(openAccess)))
         } else if monitor.failed {
@@ -143,6 +146,8 @@ final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
             child.addItem(entry)
         }
     }
+
+    @objc private func showInspector() { inspector.show() }
 
     @objc private func toggle() {
         Preferences.paused.toggle()
