@@ -13,6 +13,8 @@ final class Monitor: NSObject {
     private var verification: Task<Void, Never>?
     private var blocked: FocusBlock?
     private var selectionResults: [OSStatus] = []
+    private let started = ContinuousClock.now
+    private var selections = SelectionCounter()
     var stateChanged: (() -> Void)?
     var permissionChanged: () -> Void = {}
     private(set) var trusted = AXIsProcessTrusted()
@@ -168,7 +170,9 @@ final class Monitor: NSObject {
 
     private func apply(_ ticket: Memory.Restore) {
         if ticket.needsSelection {
+            let elapsed = started.duration(to: .now)
             let status = sources.first { $0.id == ticket.target }?.select()
+            selections.record(status: status, retry: ticket.retry, elapsed: elapsed)
             if let status { selectionResults.append(status) }
             failed = status != noErr
             // A synchronous readback lets the user immediately switch back to the old source,
@@ -214,7 +218,7 @@ extension Monitor {
             blocked: blocked, windows: windows, processes: processes.values.sorted { $0.id < $1.id },
             current: InputSource.current, preferred: Preferences.preferred,
             sources: sources.map { .init(id: $0.id, name: $0.name) },
-            excluded: excluded, plan: memory.plan,
+            excluded: excluded, selections: selections.totals, plan: memory.plan,
             results: memory.plan == nil ? [] : selectionResults, pending: memory.pending,
             failed: failed, trusted: trusted, paused: Preferences.paused, hidden: Preferences.hidden,
             login: SMAppService.mainApp.status)

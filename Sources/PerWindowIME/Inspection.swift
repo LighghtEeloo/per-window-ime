@@ -48,6 +48,7 @@ struct Inspection: Equatable {
     let preferred: SourceID?
     let sources: [Source]
     let excluded: [Exclusion]
+    let selections: SelectionCounter.Totals
     let plan: FocusPlan?
     let results: [OSStatus]
     let pending: WindowMemory<WindowKey>.Restore?

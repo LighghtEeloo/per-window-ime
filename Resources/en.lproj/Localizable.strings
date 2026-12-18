@@ -18,6 +18,11 @@
 "quit" = "Quit Per Window IME";
 "inspect.open" = "Windows & Input Sources…";
 "inspect.title" = "Windows & Input Sources";
+"inspect.requests" = "Switch Requests This Session";
+"inspect.failures" = "Failed requests";
+"inspect.retries" = "Retries";
+"inspect.peak" = "Peak requests per second";
+"inspect.counting" = "The total includes retries. A nonzero system code counts as a failure. The peak uses fixed one-second intervals from launch.";
 "inspect.windows" = "Remembered Windows";
 "inspect.sources" = "Available Input Sources";
 "inspect.noneExcluded" = "No apps are excluded.";

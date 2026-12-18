@@ -5,7 +5,7 @@ import Testing
 
 private func sample(
     blocked: FocusBlock? = nil, current: SourceID? = .us, failed: Bool = false,
-    pending: WindowMemory<WindowKey>.Restore? = nil
+    pending: WindowMemory<WindowKey>.Restore? = nil, selections: SelectionCounter.Totals = .init()
 ) -> Inspection {
     let app = Inspection.Process(id: 7, name: "Editor", bundle: "test.editor", notifications: [])
     let windows = [
@@ -15,7 +15,7 @@ private func sample(
     return Inspection(
         front: app, focused: blocked == nil ? 3 : nil, blocked: blocked,
         windows: windows, processes: [app], current: current, preferred: .abc,
-        sources: [.init(id: .us, name: "US")], excluded: [],
+        sources: [.init(id: .us, name: "US")], excluded: [], selections: selections,
         plan: nil, results: [], pending: pending, failed: failed,
         trusted: blocked != .permission, paused: blocked == .paused, hidden: false, login: .notRegistered)
 }
@@ -46,6 +46,19 @@ func skippedWindowDoesNotClaimAnotherWindowsMemory(reason: FocusBlock) {
     let ticket = WindowMemory<WindowKey>.Restore(
         generation: 2, target: .us, initial: .abc, superseded: nil, retry: true)
     #expect(sample(current: .abc, failed: true, pending: ticket).state == .retrying)
+}
+
+@Test func sessionTotalsRemainVisibleWithoutAFocusPlan() {
+    var counter = SelectionCounter()
+    let before = sample(blocked: .paused, selections: counter.totals)
+    counter.record(status: -50, retry: true, elapsed: .zero)
+    let after = sample(blocked: .paused, selections: counter.totals)
+    #expect(before != after)
+    #expect(before.selections == .init())
+    #expect(after.selections == .init(requests: 1, failures: 1, retries: 1, peakPerSecond: 1))
+    #expect(after.plan == nil && after.results.isEmpty)
+    #expect(after.state == .skipped(.paused))
+    #expect(sample(selections: counter.totals).state == .matched)
 }
 
 @Test func localizedInspectorKeys() throws {

@@ -18,6 +18,11 @@
 "quit" = "退出 Per Window IME";
 "inspect.open" = "窗口与输入法…";
 "inspect.title" = "窗口与输入法";
+"inspect.requests" = "切换请求（本次运行）";
+"inspect.failures" = "失败次数";
+"inspect.retries" = "重试次数";
+"inspect.peak" = "单秒请求峰值";
+"inspect.counting" = "请求总数包含重试。系统返回码非零的请求计为失败。峰值按启动后的固定 1 秒区间计算。";
 "inspect.windows" = "窗口记忆";
 "inspect.sources" = "可用输入法";
 "inspect.noneExcluded" = "没有排除任何应用。";

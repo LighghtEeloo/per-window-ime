@@ -24,6 +24,15 @@ struct InspectorView: View {
                         }
                         Divider()
                     }
+                    DisclosureGroup {
+                        detail("inspect.failures", String(data.selections.failures))
+                        detail("inspect.retries", String(data.selections.retries))
+                        detail("inspect.peak", String(data.selections.peakPerSecond))
+                        note("inspect.counting")
+                    } label: {
+                        heading("inspect.requests", data.selections.requests)
+                    }
+                    Divider()
                     DisclosureGroup(isExpanded: $showWindows) {
                         windows
                     } label: {
