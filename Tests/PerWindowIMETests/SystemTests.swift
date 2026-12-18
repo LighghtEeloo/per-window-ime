@@ -1,7 +1,7 @@
 import ApplicationServices
 import Testing
 
-@testable import WindowInput
+@testable import PerWindowIME
 
 @Test @MainActor func readOnlySourceInventory() throws {
     let enabled = InputSource.enabled

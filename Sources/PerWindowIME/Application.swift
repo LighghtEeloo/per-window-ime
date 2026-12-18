@@ -41,8 +41,8 @@ final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.isVisible = !Preferences.hidden || !monitor.trusted
         let symbol =
             !monitor.trusted ? "exclamationmark.triangle" : Preferences.paused ? "pause.circle" : "macwindow"
-        status.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Window Input")
-        status.button?.toolTip = "Window Input"
+        status.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Per Window IME")
+        status.button?.toolTip = "Per Window IME"
     }
 
     private func explainAccess() {

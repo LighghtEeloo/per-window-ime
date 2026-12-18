@@ -32,7 +32,7 @@ final class InspectorPanel: NSObject, NSWindowDelegate {
         panel.contentView = view
         panel.contentMinSize = NSSize(width: 380, height: 290)
         panel.center()
-        panel.setFrameAutosaveName("WindowInputInspector")
+        panel.setFrameAutosaveName("PerWindowIMEInspector")
         self.panel = panel
 
         // Wait until the current notification (including any source change) has finished.

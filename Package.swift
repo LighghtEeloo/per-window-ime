@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "WindowInput",
+    name: "PerWindowIME",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "WindowInput"),
-        .testTarget(name: "WindowInputTests", dependencies: ["WindowInput"]),
+        .executableTarget(name: "PerWindowIME"),
+        .testTarget(name: "PerWindowIMETests", dependencies: ["PerWindowIME"]),
     ]
 )

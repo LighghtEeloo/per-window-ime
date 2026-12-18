@@ -1,5 +1,5 @@
 "access.title" = "让每个窗口记住自己的输入法";
-"access.detail" = "请在“隐私与安全性 → 辅助功能”中允许 Window Input 识别当前窗口。它不读取键入内容或窗口标题。\n\n为避免两套切换规则冲突，建议在“键盘 → 文字输入 → 编辑”中关闭“自动切换到文稿的输入法”。";
+"access.detail" = "请在“隐私与安全性 → 辅助功能”中允许 Per Window IME 识别当前窗口。它不读取键入内容或窗口标题。\n\n为避免两套切换规则冲突，建议在“键盘 → 文字输入 → 编辑”中关闭“自动切换到文稿的输入法”。";
 "access.open" = "打开辅助功能设置…";
 "later" = "稍后";
 "unavailable" = "未能恢复此窗口的输入法";
@@ -11,11 +11,11 @@
 "login" = "登录时启动";
 "login.approve" = "前往登录项批准启动…";
 "hide" = "隐藏菜单栏图标…";
-"hide.title" = "隐藏 Window Input 图标？";
-"hide.detail" = "应用会继续运行。要找回菜单栏图标，请从访达或聚焦搜索再次打开 Window Input。";
+"hide.title" = "隐藏 Per Window IME 图标？";
+"hide.detail" = "应用会继续运行。要找回菜单栏图标，请从访达或聚焦搜索再次打开 Per Window IME。";
 "hide.confirm" = "隐藏图标";
 "cancel" = "取消";
-"quit" = "退出 Window Input";
+"quit" = "退出 Per Window IME";
 "inspect.open" = "窗口与输入法…";
 "inspect.title" = "窗口与输入法";
 "inspect.windows" = "窗口记忆";

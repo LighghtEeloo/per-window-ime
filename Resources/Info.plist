@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleExecutable</key><string>WindowInput</string>
-    <key>CFBundleIconFile</key><string>WindowInput.icns</string>
-    <key>CFBundleIdentifier</key><string>dev.miorin.WindowInput</string>
+    <key>CFBundleExecutable</key><string>PerWindowIME</string>
+    <key>CFBundleIconFile</key><string>PerWindowIME.icns</string>
+    <key>CFBundleIdentifier</key><string>dev.miorin.PerWindowIME</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>Window Input</string>
+    <key>CFBundleName</key><string>Per Window IME</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.2</string>
     <key>CFBundleVersion</key><string>3</string>

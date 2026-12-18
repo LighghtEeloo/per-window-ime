@@ -1,4 +1,4 @@
-# Window Input
+# Per Window IME
 
 This is an independent Swift package and macOS application.
 Follow [AGENTS.md](AGENTS.md). Write documentation in Chinese and code identifiers in English.

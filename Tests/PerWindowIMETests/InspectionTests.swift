@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import WindowInput
+@testable import PerWindowIME
 
 private func sample(
     blocked: FocusBlock? = nil, current: SourceID? = .us, failed: Bool = false,
@@ -61,7 +61,7 @@ func skippedWindowDoesNotClaimAnotherWindowsMemory(reason: FocusBlock) {
     let english = try keys("en")
     let chinese = try keys("zh-Hans")
     #expect(english == chinese)
-    let sources = root.appendingPathComponent("Sources/WindowInput")
+    let sources = root.appendingPathComponent("Sources/PerWindowIME")
     for file in try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
     where file.pathExtension == "swift" {
         let swift = try String(contentsOf: file, encoding: .utf8)

@@ -1,7 +1,7 @@
 import SwiftUI
 import Testing
 
-@testable import WindowInput
+@testable import PerWindowIME
 
 @MainActor private final class Expansion: ObservableObject {
     @Published var outer = false

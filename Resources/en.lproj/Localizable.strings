@@ -1,5 +1,5 @@
 "access.title" = "Remember the keyboard for each window";
-"access.detail" = "Allow Window Input in Privacy & Security → Accessibility to identify the focused window. It doesn’t read your typing or window titles.\n\nTo avoid conflicting switches, turn off “Automatically switch to a document’s input source” in Keyboard → Text Input → Edit.";
+"access.detail" = "Allow Per Window IME in Privacy & Security → Accessibility to identify the focused window. It doesn’t read your typing or window titles.\n\nTo avoid conflicting switches, turn off “Automatically switch to a document’s input source” in Keyboard → Text Input → Edit.";
 "access.open" = "Open Accessibility Settings…";
 "later" = "Later";
 "unavailable" = "Couldn’t restore this window’s input source";
@@ -11,11 +11,11 @@
 "login" = "Open at Login";
 "login.approve" = "Approve in Login Items…";
 "hide" = "Hide Menu Bar Icon…";
-"hide.title" = "Hide Window Input?";
-"hide.detail" = "Window Input will keep running. Open the app again from Finder or Spotlight to restore the menu bar icon.";
+"hide.title" = "Hide Per Window IME?";
+"hide.detail" = "Per Window IME will keep running. Open the app again from Finder or Spotlight to restore the menu bar icon.";
 "hide.confirm" = "Hide Icon";
 "cancel" = "Cancel";
-"quit" = "Quit Window Input";
+"quit" = "Quit Per Window IME";
 "inspect.open" = "Windows & Input Sources…";
 "inspect.title" = "Windows & Input Sources";
 "inspect.windows" = "Remembered Windows";

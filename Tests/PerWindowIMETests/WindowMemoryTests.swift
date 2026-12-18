@@ -1,6 +1,6 @@
 import Testing
 
-@testable import WindowInput
+@testable import PerWindowIME
 
 private let pinyin = SourceID(rawValue: "pinyin")
 private let sources = AvailableSources(ids: [.abc, pinyin, .us], preferred: nil)
