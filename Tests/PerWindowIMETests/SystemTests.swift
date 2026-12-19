@@ -1,7 +1,18 @@
+import AppKit
 import ApplicationServices
 import Testing
 
 @testable import PerWindowIME
+
+@Test @MainActor func statusIconHasAccessibleNameWithoutHoverToolTip() {
+    _ = NSApplication.shared
+    let button = NSStatusBarButton(frame: .zero)
+    for (trusted, paused) in [(true, false), (true, true), (false, false)] {
+        button.updateIcon(trusted: trusted, paused: paused)
+        #expect(button.toolTip == nil)
+        #expect(button.accessibilityLabel() == "Per Window IME")
+    }
+}
 
 @Test @MainActor func readOnlySourceInventory() throws {
     let enabled = InputSource.enabled

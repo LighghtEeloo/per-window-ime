@@ -39,10 +39,7 @@ final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         status.isVisible = !Preferences.hidden || !monitor.trusted
-        let symbol =
-            !monitor.trusted ? "exclamationmark.triangle" : Preferences.paused ? "pause.circle" : "macwindow"
-        status.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Per Window IME")
-        status.button?.toolTip = "Per Window IME"
+        status.button?.updateIcon(trusted: monitor.trusted, paused: Preferences.paused)
     }
 
     private func explainAccess() {
@@ -194,5 +191,13 @@ final class Application: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func quit() {
         NSApp.terminate(nil)
+    }
+}
+
+extension NSStatusBarButton {
+    func updateIcon(trusted: Bool, paused: Bool) {
+        let symbol = !trusted ? "exclamationmark.triangle" : paused ? "pause.circle" : "macwindow"
+        // A tool tip can linger after the menu bar auto-hides. Keep the name on the image for VoiceOver.
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Per Window IME")
     }
 }
