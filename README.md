@@ -4,9 +4,20 @@ macOS 菜单栏工具。新窗口默认使用美式键盘，切回旧窗口时�
 同一个应用可以有多个不同的窗口偏好。
 详见[产品设计](DESIGN.md)。
 
+## 安装
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。使用 Homebrew 安装：
+
+```sh
+brew install --cask lighghteeloo/tap/per-window-ime
+```
+
+也可以从 [GitHub Releases](https://github.com/LighghtEeloo/per-window-ime/releases/latest) 下载 ZIP，
+解压后将 `Per Window IME.app` 拖到“应用程序”文件夹。
+
 ## 首次使用
 
-1. 将 `Per Window IME.app` 放在固定位置（例如 `~/Applications`），打开应用。
+1. 从“应用程序”文件夹打开 Per Window IME。
 2. 在“系统设置 → 隐私与安全性 → 辅助功能”允许 Per Window IME。
    没有列出时用“+”添加应用。如果菜单栏仍显示警示三角形，退出后重新打开。
 3. 建议在“系统设置 → 键盘 → 文字输入 → 编辑”中关闭“自动切换到文稿的输入法”，避免两套规则冲突。
@@ -61,5 +72,5 @@ make check
 测试会读取系统输入源列表，不切换输入法。
 真实跨应用行为需在授权后按上面的步骤验证。
 
-默认使用本机临时签名，未公证。替换构建后可能需要在辅助功能列表移除旧项再添加。
+本地构建默认使用临时签名，未公证。替换构建后可能需要在辅助功能列表移除旧项再添加。
 有签名证书时可向 `make app` 传入 `SIGN_IDENTITY`。
