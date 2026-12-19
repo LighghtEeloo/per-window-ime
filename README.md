@@ -74,3 +74,15 @@ make check
 
 本地构建默认使用临时签名，未公证。替换构建后可能需要在辅助功能列表移除旧项再添加。
 有签名证书时可向 `make app` 传入 `SIGN_IDENTITY`。
+
+## 发布前公证
+
+准备好启用强化运行时、带时间戳且使用 Developer ID Application 签名的通用应用后，运行：
+
+```sh
+make notarize APP="/path/to/Per Window IME.app"
+```
+
+该命令使用钥匙串中名为 `notarytool-profile` 的现有配置，其他名称可用 `NOTARY_PROFILE` 覆盖。
+如果应用尚未附带有效的公证票据，命令会将它提交给 Apple 公证，再把票据附加到指定的应用。
+通过系统验证后，命令会在临时构建目录生成带版本号的 ZIP，并打印 SHA-256。

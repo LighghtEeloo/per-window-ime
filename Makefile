@@ -5,8 +5,11 @@ export CLANG_MODULE_CACHE_PATH := $(BUILD)/modules
 APP := $(BUILD)/Per Window IME.app
 CONTENTS := $(APP)/Contents
 SIGN_IDENTITY ?= -
+NOTARY_PROFILE ?= notarytool-profile
+VERSION = $(shell plutil -extract CFBundleShortVersionString raw "$(CONTENTS)/Info.plist")
+ARCHIVE = $(BUILD)/PerWindowIME-$(VERSION).zip
 
-.PHONY: check lint test build app
+.PHONY: check lint test build app notarize
 check: lint test app
 
 lint:
@@ -29,3 +32,18 @@ app: build
 	codesign --force --sign "$(SIGN_IDENTITY)" "$(APP)"
 	codesign --verify --strict --verbose=2 "$(APP)"
 	@echo "$(APP)"
+
+# Use the pre-signed distribution bundle without rebuilding or replacing its signature.
+notarize:
+	test "$$(plutil -extract CFBundleIdentifier raw "$(CONTENTS)/Info.plist")" = dev.miorin.PerWindowIME
+	codesign --verify --strict --all-architectures \
+		-R="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists" "$(APP)"
+	mkdir -p "$(BUILD)"
+	@if ! xcrun stapler validate "$(APP)" >/dev/null 2>&1; then \
+		ditto -c -k --keepParent "$(APP)" "$(BUILD)/submission.zip" && \
+		xcrun notarytool submit "$(BUILD)/submission.zip" --keychain-profile "$(NOTARY_PROFILE)" --wait && \
+		xcrun stapler staple "$(APP)" && xcrun stapler validate "$(APP)"; \
+	fi
+	spctl --assess --type execute --verbose "$(APP)"
+	ditto -c -k --keepParent "$(APP)" "$(ARCHIVE)"
+	shasum -a 256 "$(ARCHIVE)"
